@@ -3,6 +3,7 @@ import HomeView from '../views/HomeView.vue'
 import CharactersView from '../views/CharactersView.vue'
 import CategoryView from '../views/CategoryView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import LocationView from '../views/LocationView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,6 +22,11 @@ const router = createRouter({
       path: '/characters',
       name: 'characters',
       component: CharactersView
+    },
+    {
+      path: '/locations',
+      name: 'locations',
+      component: LocationView
     },
     // CATCH error 404
     {

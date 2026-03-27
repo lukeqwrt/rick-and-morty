@@ -10,7 +10,7 @@ const props = defineProps({
 
 <template>
     <div class="char">
-        <img :src="singleChar.image" alt="no image">
+        <img loading="lazy" :src="singleChar.image" alt="no image">
         <div class="char-content">
             <h3>{{ singleChar.name }}</h3>
             <h5><span class="label">Species: </span> {{singleChar.species}}</h5>

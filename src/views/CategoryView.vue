@@ -1,23 +1,21 @@
 <template>
-    <div class="container">
+    <div class="container max-w-[100%]">
         <div class="wrapper">
-            <RouterLink :to="{ name: 'characters' }">
-                <div class="section">
-                    <div class="characters">
+            <RouterLink class="section" :to="{ name: 'characters' }">
+                    <div class="item characters">
                     </div>
                     <h3>Characters</h3>
-                </div>
             </RouterLink>
-            <div class="section ">
-                <div class="episodes">
-                </div>
-                <h3>Episodes</h3>
-            </div>
-            <div class="section ">
-                <div class="locations">
-                </div>
-                <h3>Locations</h3>
-            </div>
+            <a class="section" href="">
+                    <div class="item episodes">
+                    </div>
+                    <h3>Episodes</h3>
+            </a>
+            <RouterLink class="section" :to="{ name: 'locations'}">
+                    <div class="item locations">
+                    </div>
+                    <h3>Locations</h3>
+            </RouterLink>
         </div>
     </div>
 </template>
@@ -55,7 +53,7 @@ export default {
     color: #fff;
     font-size: 24px;
 }
-.container .wrapper .section > div{
+.container .wrapper .section > .item{
     background-size: cover;
     background-position: center;
     position: absolute;
@@ -70,10 +68,14 @@ export default {
     transform: scale(1);
     transition: 0.3s ease;
 }
+.container .wrapper .section:nth-child(3) > .item{
+    -webkit-filter: brightness(39%) contrast(114%) grayscale(79%) saturate(148%);
+    filter: brightness(85%) contrast(114%) grayscale(79%) saturate(148%);
+}
 .container .wrapper .section:hover > div{
-    -webkit-filter: unset;
-    transform: scale(1.1);
-    filter: unset;
+    -webkit-filter: unset !important;
+    transform: scale(1.1) !important;
+    filter: unset !important;
 }
 .container .wrapper .section:nth-child(1){
     position: absolute;

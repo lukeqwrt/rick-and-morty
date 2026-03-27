@@ -1,119 +1,130 @@
 <script setup>
-import { onMounted, ref, watch, watchEffect } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import Character from '../components/character/Characters.vue'
 
 const loading = ref(false)
 const data = ref([])
 const nextpage = ref(1)
-const btnDisable = ref('')
-const pages = ref('')
+const pages = ref('page=1')
 const searchCharacter = ref('')
 const error = ref('')
-const status = ref('')
-const isDisable = ref(true)
+const status = ref('') // '', 'alive', 'dead', 'unknown'
+const isNextDisabled = ref(false)
+const isPrevDisabled = ref(false)
+let controller = null
 
 const getApi = async () => {
-        loading.value = true
-        const url = 'https://rickandmortyapi.com/api/character?' + pages.value 
+  // cancel previous request
+  if (controller) controller.abort()
+  controller = new AbortController()
+
+  loading.value = true
+  error.value = ''
+
+  try {
+    const url = `https://rickandmortyapi.com/api/character?${pages.value}${status.value ? `&status=${status.value}` : ''}`
+
+    const res = await fetch(url, { signal: controller.signal })
+
+    // handle 429 and other HTTP errors
+    if (!res.ok) {
+      // optionally check for 429 specifically
+      if (res.status === 429) {
+        throw new Error('Too many requests — slow down!')
+      } else {
+        throw new Error('Failed to fetch characters')
+      }
+    }
+
+    const allres = await res.json()
+
+    data.value = allres.results.map((c) => ({
+      id: c.id,
+      name: c.name,
+      image: c.image,
+      status: c.status,
+      species: c.species,
+      location: c.location.name,
+      type: c.type
+    }))
+  } catch (err) {
+    // ignore AbortError
+    if (err.name === 'AbortError') {
+      console.log('Previous request aborted')
+    } else {
+      // real errors
+      error.value = err.message
+    }
+  } finally {
+    loading.value = false
    
-        const res = await fetch(url)
-        const allres = await res.json()
-        // data.value = allres.results
-        data.value = allres.results.map((character) => ({
-          id: character.id,
-          name: character.name,
-          image: character.image,
-          status: character.status,
-          species: character.species,
-          location: character.location.name,
-          type: character.type
-        }))
-        loading.value = false
+  }
 }
 
 const getApiSearch = async () => {
-      error.value = ''
-      data.value = []
-      loading.value = true
-      if(searchCharacter.value === ''){
-        return
-      }
-      try{
-
-        const url = `https://rickandmortyapi.com/api/character?name=${searchCharacter.value}&${status.value}` 
-        const res = await fetch(url)
-        const allres = await res.json()
-        // data.value = allres.results
-        console.log(url)
-        if(!res.ok){
-          loading.value = false
-          throw Error('There is nothing here')
-        }
-        
-        data.value = allres.results.map((character) => ({
-          id: character.id,
-          name: character.name,
-          image: character.image,
-          status: character.status,
-          species: character.species,
-          location: character.location.name,
-          type: character.type
-        }))
-        loading.value = false
-      
-
-  
-      }catch (err){
-        error.value = err.message
-
-      }
-
-
-}
-
-
-const nextPageClick = () => {
-  if(nextpage.value === 42){
-    return
-  }
-
-  data.value = []
-  searchCharacter.value = ''
-  btnDisable.value = ''
-  nextpage.value ++
-  pages.value = `page=${nextpage.value}`
   loading.value = true
-  getApi()
-}
-const prevPageClick = () => {
-  if(nextpage.value === 1){
-    return
+  error.value = ''
+
+  try {
+    const url = `https://rickandmortyapi.com/api/character?name=${searchCharacter.value}${status.value ? `&status=${status.value}` : ''}`
+    console.log(url)
+
+    const res = await fetch(url)
+
+    if (!res.ok) throw Error('Character not found')
+
+    const allres = await res.json()
+
+    data.value = allres.results.map((character) => ({
+      id: character.id,
+      name: character.name,
+      image: character.image,
+      status: character.status,
+      species: character.species,
+      location: character.location.name,
+      type: character.type
+    }))
+
+  } catch (err) {
+    error.value = err.message
+    data.value = []
+  } finally {
+    loading.value = false
   }
-  data.value = []
-  searchCharacter.value = ''
-  btnDisable.value = ''
-  nextpage.value -= 1
-  pages.value = `page=${nextpage.value}`
-  loading.value = true
-  getApi()
-
 }
 
+const nextPageClick = async () => {
+  if (loading.value || nextpage.value === 42) return
 
-onMounted(() => {
-  watchEffect(() => {
-      if(searchCharacter.value.trim() === ''){
-        error.value = ''
-        isDisable.value = true
-        getApi()
-      }else{
-        isDisable.value = false
-        getApiSearch()
- 
+  nextpage.value++
+  pages.value = `page=${nextpage.value}`
+  await getApi()
+}
+
+const prevPageClick = async () => {
+  if (loading.value || nextpage.value === 1) return
+
+  nextpage.value--
+  pages.value = `page=${nextpage.value}`
+  await getApi()
+}
+let debounceTimeout = null
+
+watch([searchCharacter, status], () => {
+  clearTimeout(debounceTimeout)
+
+  debounceTimeout = setTimeout(() => {
+    if (searchCharacter.value.trim() === '') {
+      getApi()
+    } else {
+      getApiSearch()
     }
-  })
+  }, 500)
 })
 
+onMounted(() => {
+  getApi()
+})
 </script>
 
 <template>
@@ -128,51 +139,36 @@ onMounted(() => {
           <h3>API</h3>
 
         </div>
-        <RouterLink :to="{name: 'home'}">Home</RouterLink>
+        <RouterLink :to="{name: 'home'}">Home </RouterLink>
 
       </div>
     </header>
 
-    <div class="container">
+    <div class="container mx-auto">
 
       <div class="pages">
-        <div class="status_char">
-          <label>
-            <input type="radio" value="status=alive" v-model="status" :disabled="isDisable">
-            <div class="stats">
-              Alive
-            </div>
-          </label>
-          <label>
-            <input type="radio" value="status=dead" v-model="status" :disabled="isDisable">
-            <div class="stats">
-              Dead
-            </div>
-          </label>
-          <label>
-            <input type="radio" value="status=unknown" v-model="status" :disabled="isDisable">
-            <div class="stats">
-              Unknown
-            </div>
-          </label>
-        </div>
-
+        <select v-model="status" class="custom-select">
+          <option value="">All</option>
+          <option value="Alive">Alive</option>
+          <option value="Dead">Dead</option>
+          <option value="Unknown">Unknown</option>
+        </select>
         <input type="text" placeholder="Search Character" v-model="searchCharacter">
-        <button @click="prevPageClick" :class=" nextpage === 1 ? 'disable' : 'active' " >Prev</button>
-        <button @click="nextPageClick" :class=" nextpage === 42 ? 'disable' : 'active' " >Next</button>
+        <button @click="prevPageClick" :class=" nextpage === 1 || loading ?  'disable' : 'active' " :disabled="loading" >Prev</button>
+        <button @click="nextPageClick" :class=" nextpage === 42 || loading ? 'disable' : 'active' " :disabled="loading">Next</button>
        </div>
 
 
       <div class="char-container">
-        <div class="error" v-if="error">
+        <!-- <div class="error" v-if="error">
           <img src="../assets/error.png" alt="error">
           <h2>{{ error }}...</h2>
-        </div>
+        </div> -->
         <div class="loading" v-if="loading">
           <img src="../assets/loader.gif" alt="">
           <h3>Loading...</h3>
         </div>
-        <Character v-if="data.length" :data="data" />
+        <Character v-else-if="data.length" :data="data" />
       </div>
     </div>
 
@@ -360,6 +356,11 @@ onMounted(() => {
     -moz-box-shadow: 0px 0px 32px 5px rgba(179,255,155,0.75);
   }
   .loading{
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
     position: relative;
   }
   .loading img{
@@ -376,9 +377,9 @@ onMounted(() => {
      transform: translate(-50%,0);
     text-align: center;
   }
-  .error{
+  /* .error{
     transform: translate(0, 100px);
-  }
+  } */
   .error img{
     height: auto;
     width: 250px;
@@ -482,4 +483,45 @@ onMounted(() => {
       padding: 5px 10px;
     }
   }
+
+  .custom-select {
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background-color: #fff;
+  color: #333;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  max-width: 200px;
+}
+
+/* hover */
+.custom-select:hover {
+  border-color: #888;
+}
+
+/* focus */
+.custom-select:focus {
+  border-color: #42b883; /* Vue green */
+  box-shadow: 0 0 0 2px rgba(66, 184, 131, 0.2);
+}
+
+/* optional: make it look cleaner on all browsers */
+.custom-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+/* add a custom arrow */
+.custom-select {
+  background-image: url("data:image/svg+xml;utf8,<svg fill='%23333' height='20' viewBox='0 0 20 20' width='20' xmlns='http://www.w3.org/2000/svg'><path d='M5 7l5 5 5-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  padding-right: 35px;
+}
 </style>

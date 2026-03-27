@@ -147,7 +147,7 @@ onMounted(() => {
     <div class="container mx-auto">
 
       <div class="pages">
-        <select v-model="status" class="custom-select">
+        <select v-model="status" class="custom-select ">
           <option value="">All</option>
           <option value="Alive">Alive</option>
           <option value="Dead">Dead</option>
@@ -237,16 +237,23 @@ onMounted(() => {
     color: #fff;
     z-index: 99;
   }
-  .home-container{
-    z-index: 99;
-    background-image: url('../assets/wallpaperflare.com_wallpaper.jpg');
-    /* background: #333333; */
+  
+.home-container {
+  position: relative;
+  min-height: 100vh;
+  z-index: 1;
+}
 
-    background-position:100% 100%;
-    background-attachment: fixed;
-    background-size: cover ;
-    min-height: 100vh;
-  }
+.home-container::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url('../assets/wallpaperflare.com_wallpaper.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  z-index: -1;
+}
   .container{
     position: relative;
     padding: 0 20px;
@@ -415,8 +422,13 @@ onMounted(() => {
   }
   @media screen and (max-width: 768px) {
       .char-container{
-        display: flex;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-rows: auto;
         max-width: 500px;
+      }
+      .char-container .character {
+        height: 100% !important;
       }
       header{
       background: rgb(38, 41, 44);
@@ -496,6 +508,12 @@ onMounted(() => {
   transition: all 0.2s ease;
   width: 100%;
   max-width: 200px;
+}
+@media screen and (max-width: 768px) {
+  .custom-select {
+    grid-column: 1/3;
+    max-width: 100%;
+  }
 }
 
 /* hover */

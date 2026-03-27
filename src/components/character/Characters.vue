@@ -12,7 +12,7 @@ const props = defineProps({
 <template>
 
     <div 
-      class="character" 
+      class="character max-[767px]:h-full" 
       v-for="char in data" 
       :key="char.id"
       @click="characterClicked"
@@ -27,7 +27,6 @@ const props = defineProps({
     border-radius: 6px;
     background: #f2ffef;
     cursor: pointer;
-    widows: 100%;
     transition: 0.3s ease;
   }
   .char-container .character:hover {
